@@ -562,6 +562,7 @@ impl<TSys: SpecifierUnfurlerSys> SpecifierUnfurler<TSys> {
                 );
               }
               PackageJsonDepValueParseErrorKind::VersionReq { .. }
+              | PackageJsonDepValueParseErrorKind::EmptyName
               | PackageJsonDepValueParseErrorKind::JsrRequiresScope {
                 ..
               } => {

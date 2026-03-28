@@ -65,6 +65,9 @@ pub enum PackageJsonDepValueParseErrorKind {
   #[error(transparent)]
   VersionReq(#[from] NpmVersionReqParseError),
   #[class(type)]
+  #[error("Dependency name cannot be empty")]
+  EmptyName,
+  #[class(type)]
   #[error("Not implemented scheme '{scheme}'")]
   Unsupported { scheme: String },
   #[class(inherit)]
@@ -158,6 +161,9 @@ impl PackageJsonDepValue {
       name: StackString,
       version_req: &str,
     ) -> Result<PackageJsonDepValue, PackageJsonDepValueParseError> {
+      if name.is_empty() {
+        return Err(PackageJsonDepValueParseErrorKind::EmptyName.into_box());
+      }
       match VersionReq::parse_from_npm(version_req) {
         Ok(version_req) => {
           Ok(PackageJsonDepValue::Req(PackageReq { name, version_req }))
@@ -166,6 +172,10 @@ impl PackageJsonDepValue {
           Err(PackageJsonDepValueParseErrorKind::VersionReq(err).into_box())
         }
       }
+    }
+
+    if key.is_empty() {
+      return Err(PackageJsonDepValueParseErrorKind::EmptyName.into_box());
     }
 
     if let Some((scheme, value)) = value.split_once(':') {
@@ -766,6 +776,23 @@ mod test {
     assert_eq!(
       format!("{}", err.source().unwrap()),
       concat!("Unexpected character.\n", "  %*(#$%()\n", "  ~")
+    );
+  }
+
+  #[test]
+  fn test_get_local_package_json_version_reqs_errors_empty_dependency_name() {
+    let mut package_json =
+      PackageJson::load_from_string(PathBuf::from("/package.json"), "{}")
+        .unwrap();
+    package_json.dependencies =
+      Some(IndexMap::from([("".to_string(), ".".to_string())]));
+    let map = get_local_package_json_version_reqs_for_tests(&package_json);
+    assert_eq!(
+      map,
+      IndexMap::from([(
+        "".to_string(),
+        Err(PackageJsonDepValueParseErrorKind::EmptyName),
+      )])
     );
   }
 

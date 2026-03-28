@@ -1,0 +1,13 @@
+{
+  "tempDir": true,
+  "tests": {
+    "run_first": {
+      "args": "run --quiet a.js",
+      "output": "a.js.out"
+    },
+    "run_second": {
+      "args": "run --quiet a.js",
+      "output": "a.js.out"
+    }
+  }
+}
